@@ -1,8 +1,9 @@
 # LangGraph & LangSmith Practicals
 
 Hands-on exercises for learning how LangGraph executes workflows. Practical 01 is fully
-LLM-free and deterministic; practical 02 adds optional Groq/OpenRouter integration with
-Pydantic-validated output. State is a `TypedDict` throughout.
+LLM-free and deterministic; practical 02 adds optional Groq/OpenRouter/Gemini/OpenAI
+integration with runtime failover and Pydantic-validated output. State is a `TypedDict`
+throughout.
 
 ## Setup (one time)
 
@@ -28,15 +29,27 @@ The `.env` file is gitignored; API keys are never printed in notebooks.
 Copy-Item .env.example .env
 ```
 
-Set `LLM_PROVIDER=groq` with `GROQ_API_KEY`, or `LLM_PROVIDER=openrouter` with
-`OPENROUTER_API_KEY`. Without a valid key, practical 02 runs in a deterministic demo mode.
+Set `LLM_FALLBACK_ORDER` to an ordered list such as
+`openrouter:nvidia/nemotron-3-ultra-550b-a55b:free,groq:openai/gpt-oss-120b,gemini:gemini-3.6-flash`,
+then fill the matching keys (`OPENROUTER_API_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY`). Use
+exact API slugs, not display names. Candidates without a key are skipped; if the active
+model fails, the router switches to the next one automatically. With no valid keys,
+practical 02 runs in a deterministic demo mode.
+
+Set `LLM_TEMPERATURE` globally or append `@temperature` to one candidate, for example
+`openrouter:nvidia/nemotron-3-ultra-550b-a55b:free@0.2`. `LLM_TIMEOUT_SECONDS` defaults to
+5; a model that takes longer is skipped for the next candidate. `LLM_STRICT_MODE=true` rejects
+unknown providers and display-style or malformed model IDs. An unrecognized model slug is
+verified by the provider on the first call and raises an error instead of returning a
+fallback answer. Set `ALLOW_UNKNOWN_MODELS=true` only while experimenting. After editing
+`.env`, run the notebook's **Runtime reconfiguration** cell.
 
 ## Practicals
 
 | Folder | Notebook | Focus | Status |
 | --- | --- | --- | --- |
 | `practical_01` | `practical_01.ipynb` | Sequential graph with three nodes | Done |
-| `practical_02` | `practical_02.ipynb` | Groq/OpenRouter QA graph, sentiment/intent nodes, dynamic prompts, Pydantic JSON + fallback | Done |
+| `practical_02` | `practical_02.ipynb` | Multi-provider QA graph, runtime model failover, temperature controls, strict config validation, sentiment/intent nodes, dynamic prompts, Pydantic JSON + fallback | Done |
 | `practical_03` | `practical_03.ipynb` | Passing information between nodes via shared state | Planned |
 | `practical_04` | `practical_04.ipynb` | State with multiple fields | Planned |
 | `practical_05` | `practical_05.ipynb` | Reducer that appends to a list | Planned |
