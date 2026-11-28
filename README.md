@@ -2,8 +2,9 @@
 
 Hands-on exercises for learning how LangGraph executes workflows. Practical 01 is fully
 LLM-free and deterministic; practical 02 adds optional Groq/OpenRouter/Gemini/OpenAI
-integration with runtime failover and Pydantic-validated output. State is a `TypedDict`
-throughout.
+integration with runtime failover and Pydantic-validated output; practical 03 adds query
+classification, conditional routing, a review loop, and `Send`-based parallel subtasks.
+State is a `TypedDict` throughout.
 
 ## Setup (one time)
 
@@ -41,8 +42,9 @@ Set `LLM_TEMPERATURE` globally or append `@temperature` to one candidate, for ex
 5; a model that takes longer is skipped for the next candidate. `LLM_STRICT_MODE=true` rejects
 unknown providers and display-style or malformed model IDs. An unrecognized model slug is
 verified by the provider on the first call and raises an error instead of returning a
-fallback answer. Set `ALLOW_UNKNOWN_MODELS=true` only while experimenting. After editing
-`.env`, run the notebook's **Runtime reconfiguration** cell.
+fallback answer. Set `ALLOW_UNKNOWN_MODELS=true` only while experimenting. `MAX_REVISIONS`
+defaults to 2 and caps practical 03's review loop. After editing `.env`, run the notebook's
+**Runtime reconfiguration** cell.
 
 ## Practicals
 
@@ -50,7 +52,7 @@ fallback answer. Set `ALLOW_UNKNOWN_MODELS=true` only while experimenting. After
 | --- | --- | --- | --- |
 | `practical_01` | `practical_01.ipynb` | Sequential graph with three nodes | Done |
 | `practical_02` | `practical_02.ipynb` | Multi-provider QA graph, runtime model failover, temperature controls, strict config validation, sentiment/intent nodes, dynamic prompts, Pydantic JSON + fallback | Done |
-| `practical_03` | `practical_03.ipynb` | Passing information between nodes via shared state | Planned |
+| `practical_03` | `practical_03.ipynb` | Query classification, conditional routing, review loop, `Send` parallel subtasks, and result aggregation | Done |
 | `practical_04` | `practical_04.ipynb` | State with multiple fields | Planned |
 | `practical_05` | `practical_05.ipynb` | Reducer that appends to a list | Planned |
 | `practical_06` | `practical_06.ipynb` | Conditional execution based on state values | Planned |
