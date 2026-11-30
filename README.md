@@ -3,8 +3,12 @@
 Hands-on exercises for learning how LangGraph executes workflows. Practical 01 is fully
 LLM-free and deterministic; practical 02 adds optional Groq/OpenRouter/Gemini/OpenAI
 integration with runtime failover and Pydantic-validated output; practical 03 adds query
-classification, conditional routing, a review loop, and `Send`-based parallel subtasks.
-State is a `TypedDict` throughout.
+classification, conditional routing, a review loop, and `Send`-based parallel subtasks;
+practical 04 adds calculator, weather, and DuckDuckGo search tools, a prebuilt ReAct agent,
+tool error handling, execution limits, and tool-call tracing; practical 05 builds a stateful
+conversational chatbot with `MessagesState`, `thread_id`s, SQLite checkpointing, state
+inspection, and `SqliteStore` long-term memory for user preferences. State is a `TypedDict`
+(or `MessagesState`) throughout.
 
 ## Setup (one time)
 
@@ -46,6 +50,27 @@ fallback answer. Set `ALLOW_UNKNOWN_MODELS=true` only while experimenting. `MAX_
 defaults to 2 and caps practical 03's review loop. After editing `.env`, run the notebook's
 **Runtime reconfiguration** cell.
 
+### Tools and tracing (practical 04+)
+
+Practical 04 uses `ddgs` for DuckDuckGo search and Open-Meteo for live weather (no key
+needed). `MAX_TOOL_CALLS` caps tool executions. There is no offline demo fallback: when a
+tool or model call fails, the notebook surfaces the error message instead of fabricating
+results. LangSmith tracing is optional: set `LANGSMITH_TRACING=true` and `LANGSMITH_API_KEY`,
+and pick a project with `LANGSMITH_PROJECT` (default `langgraph-practicals`). Without a key,
+the notebook prints a local trace table instead.
+
+### Memory and persistence (practical 05+)
+
+Practical 05 uses `langgraph-checkpoint-sqlite`. **Short-term (thread-level) memory** is the
+`MessagesState` conversation saved by a **checkpointer** under a `thread_id`; it lasts as long
+as that thread. **Long-term (cross-thread) memory** is application data saved in a LangGraph
+**Store** namespaced by `user_id`; it is shared across threads and survives restarts.
+`SqliteSaver` persists checkpoints to `practical_05/checkpoints.sqlite`; `SqliteStore` persists
+preferences to `practical_05/store.sqlite` (both gitignored). Running a conversation, then
+restarting the kernel and resuming with the same `thread_id` restores the checkpointed messages;
+a new thread for the same user still sees stored preferences via the Store. No offline fallback:
+if the model is unavailable, the notebook prints an `ERROR:` message and continues.
+
 ## Practicals
 
 | Folder | Notebook | Focus | Status |
@@ -53,8 +78,8 @@ defaults to 2 and caps practical 03's review loop. After editing `.env`, run the
 | `practical_01` | `practical_01.ipynb` | Sequential graph with three nodes | Done |
 | `practical_02` | `practical_02.ipynb` | Multi-provider QA graph, runtime model failover, temperature controls, strict config validation, sentiment/intent nodes, dynamic prompts, Pydantic JSON + fallback | Done |
 | `practical_03` | `practical_03.ipynb` | Query classification, conditional routing, review loop, `Send` parallel subtasks, and result aggregation | Done |
-| `practical_04` | `practical_04.ipynb` | State with multiple fields | Planned |
-| `practical_05` | `practical_05.ipynb` | Reducer that appends to a list | Planned |
+| `practical_04` | `practical_04.ipynb` | Calculator, weather, and DuckDuckGo tools; prebuilt ReAct agent; tool error handling, execution limits, and tool-call tracing | Done |
+| `practical_05` | `practical_05.ipynb` | Stateful chatbot with `MessagesState`, thread IDs, separate-user isolation, SQLite checkpointing, restart/resume, state inspection, and `SqliteStore` long-term preferences | Done |
 | `practical_06` | `practical_06.ipynb` | Conditional execution based on state values | Planned |
 | `practical_07` | `practical_07.ipynb` | Visualizing the graph architecture | Planned |
 
@@ -65,8 +90,18 @@ defaults to 2 and caps practical 03's review loop. After editing `.env`, run the
 - **Edge** — the connection that decides which node runs next (`START` and `END` are sentinels).
 - **Reducer** — a rule for merging repeated updates into one field (e.g. appending to a list).
 - **Conditional edge** — a router function that selects the next node from state values.
+- **Tool** — a typed function the model can call; `@tool` exposes its name, description, and schema.
+- **ReAct agent** — a loop where the model reasons, calls tools, observes results, and repeats until it answers.
+- **Execution limit** — a hard cap on tool calls and graph steps that stops runaway loops.
+- **Trace** — the recorded sequence of model decisions, tool calls, arguments, status, and latency.
+- **Checkpointer** — persists graph state snapshots per `thread_id` for short-term, thread-scoped memory.
+- **Thread** — a conversation keyed by `thread_id`; each thread has its own checkpoint history.
+- **Short-term memory** — conversation state kept within a single thread (lost if not persisted).
+- **Long-term memory** — durable key-value data in a `Store` shared across threads.
+- **Store** — namespaced key-value memory (e.g. `(user_id, "preferences")`); `SqliteStore` persists it.
+- **Namespace** — a tuple key prefix isolating memory per user/topic (e.g. `("alice", "preferences")`).
 - **Visualization** — `graph.get_graph().draw_mermaid()` for offline text; `draw_mermaid_png()`
   for an image when network access is available.
 
 Expected outcome: understand how LangGraph schedules nodes, merges state, routes execution,
-and renders architecture without depending on an LLM.
+renders architecture, and lets an LLM select and call tools inside a traced agent loop.

@@ -6,3 +6,8 @@ __pycache__/
 .jupyter/
 .env
 !.env.example
+*.sqlite
+*.sqlite3
+*.db
+practical_05/*.sqlite*
+practical_05/*.db
