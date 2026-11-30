@@ -7,8 +7,10 @@ classification, conditional routing, a review loop, and `Send`-based parallel su
 practical 04 adds calculator, weather, and DuckDuckGo search tools, a prebuilt ReAct agent,
 tool error handling, execution limits, and tool-call tracing; practical 05 builds a stateful
 conversational chatbot with `MessagesState`, `thread_id`s, SQLite checkpointing, state
-inspection, and `SqliteStore` long-term memory for user preferences. State is a `TypedDict`
-(or `MessagesState`) throughout.
+inspection, and `SqliteStore` long-term memory for user preferences; practical 06 adds
+human-in-the-loop approvals with `interrupt()`/`Command(resume=...)`, email and financial
+transaction simulations, rejection/modification workflows, and feedback-driven improvement.
+State is a `TypedDict` (or `MessagesState`) throughout.
 
 ## Setup (one time)
 
@@ -74,6 +76,16 @@ user still sees stored preferences via the Store. The final cell clears checkpoi
 for repeat testing. No offline fallback: if the model is unavailable, the notebook prints an
 `ERROR:` message and continues.
 
+### Human approvals (practical 06)
+
+Practical 06 pauses important actions with `interrupt()` and resumes the same thread with
+`Command(resume=...)`. The email graph drafts a message, asks for approval, and supports
+approve, reject, modify, and post-send feedback paths. The financial graph validates an
+amount, asks for approval, and supports modification of amount/payee/note before execution.
+Both sending and transferring are simulated only: no SMTP or payment API is called.
+Checkpoints and feedback use `InMemorySaver`/`InMemoryStore`, so they survive cell reruns but
+not a kernel restart. Revision loops are capped by `MAX_REVISIONS`.
+
 ## Practicals
 
 | Folder | Notebook | Focus | Status |
@@ -83,7 +95,7 @@ for repeat testing. No offline fallback: if the model is unavailable, the notebo
 | `practical_03` | `practical_03.ipynb` | Query classification, conditional routing, review loop, `Send` parallel subtasks, and result aggregation | Done |
 | `practical_04` | `practical_04.ipynb` | Calculator, weather, and DuckDuckGo tools; prebuilt ReAct agent; tool error handling, execution limits, and tool-call tracing | Done |
 | `practical_05` | `practical_05.ipynb` | Interactive stateful chatbot with `input()` prompts, `MessagesState`, thread IDs, separate-user isolation, SQLite checkpointing, restart/resume, state inspection, and `SqliteStore` long-term preferences | Done |
-| `practical_06` | `practical_06.ipynb` | Conditional execution based on state values | Planned |
+| `practical_06` | `practical_06.ipynb` | Human-in-the-loop approvals with `interrupt()`/`Command(resume=...)`, email drafting, simulated financial transfers, rejection/modification workflows, and human feedback memory | Done |
 | `practical_07` | `practical_07.ipynb` | Visualizing the graph architecture | Planned |
 
 ## Concept map
@@ -103,8 +115,12 @@ for repeat testing. No offline fallback: if the model is unavailable, the notebo
 - **Long-term memory** — durable key-value data in a `Store` shared across threads.
 - **Store** — namespaced key-value memory (e.g. `(user_id, "preferences")`); `SqliteStore` persists it.
 - **Namespace** — a tuple key prefix isolating memory per user/topic (e.g. `("alice", "preferences")`).
+- **Human-in-the-loop** — a workflow that pauses for human authorization before an important action.
+- **Interrupt** — `interrupt(value)` stores a resumable request in the checkpoint and pauses the node.
+- **Resume** — `graph.invoke(Command(resume=payload), config=config)` continues a paused thread with the human decision.
 - **Visualization** — `graph.get_graph().draw_mermaid()` for offline text; `draw_mermaid_png()`
   for an image when network access is available.
 
 Expected outcome: understand how LangGraph schedules nodes, merges state, routes execution,
-renders architecture, and lets an LLM select and call tools inside a traced agent loop.
+renders architecture, lets an LLM select and call tools inside a traced agent loop, and pauses
+important actions for human approval before any simulated side effect occurs.
