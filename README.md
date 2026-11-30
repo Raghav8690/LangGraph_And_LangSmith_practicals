@@ -66,10 +66,13 @@ Practical 05 uses `langgraph-checkpoint-sqlite`. **Short-term (thread-level) mem
 as that thread. **Long-term (cross-thread) memory** is application data saved in a LangGraph
 **Store** namespaced by `user_id`; it is shared across threads and survives restarts.
 `SqliteSaver` persists checkpoints to `practical_05/checkpoints.sqlite`; `SqliteStore` persists
-preferences to `practical_05/store.sqlite` (both gitignored). Running a conversation, then
-restarting the kernel and resuming with the same `thread_id` restores the checkpointed messages;
-a new thread for the same user still sees stored preferences via the Store. No offline fallback:
-if the model is unavailable, the notebook prints an `ERROR:` message and continues.
+preferences to `practical_05/store.sqlite` (both gitignored). Run the setup cells first, then use
+the visible `input()` prompts below each cell to enter the thread ID, user ID, and each chat
+message; rerun the chat cell for every turn and every turn is saved. Restarting the kernel and
+resuming with the same `thread_id` restores the checkpointed messages; a new thread for the same
+user still sees stored preferences via the Store. The final cell clears checkpoint and profile rows
+for repeat testing. No offline fallback: if the model is unavailable, the notebook prints an
+`ERROR:` message and continues.
 
 ## Practicals
 
@@ -79,7 +82,7 @@ if the model is unavailable, the notebook prints an `ERROR:` message and continu
 | `practical_02` | `practical_02.ipynb` | Multi-provider QA graph, runtime model failover, temperature controls, strict config validation, sentiment/intent nodes, dynamic prompts, Pydantic JSON + fallback | Done |
 | `practical_03` | `practical_03.ipynb` | Query classification, conditional routing, review loop, `Send` parallel subtasks, and result aggregation | Done |
 | `practical_04` | `practical_04.ipynb` | Calculator, weather, and DuckDuckGo tools; prebuilt ReAct agent; tool error handling, execution limits, and tool-call tracing | Done |
-| `practical_05` | `practical_05.ipynb` | Stateful chatbot with `MessagesState`, thread IDs, separate-user isolation, SQLite checkpointing, restart/resume, state inspection, and `SqliteStore` long-term preferences | Done |
+| `practical_05` | `practical_05.ipynb` | Interactive stateful chatbot with `input()` prompts, `MessagesState`, thread IDs, separate-user isolation, SQLite checkpointing, restart/resume, state inspection, and `SqliteStore` long-term preferences | Done |
 | `practical_06` | `practical_06.ipynb` | Conditional execution based on state values | Planned |
 | `practical_07` | `practical_07.ipynb` | Visualizing the graph architecture | Planned |
 
