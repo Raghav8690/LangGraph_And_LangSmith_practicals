@@ -96,7 +96,8 @@ not a kernel restart. Revision loops are capped by `MAX_REVISIONS`.
 | `practical_04` | `practical_04.ipynb` | Calculator, weather, and DuckDuckGo tools; prebuilt ReAct agent; tool error handling, execution limits, and tool-call tracing | Done |
 | `practical_05` | `practical_05.ipynb` | Interactive stateful chatbot with `input()` prompts, `MessagesState`, thread IDs, separate-user isolation, SQLite checkpointing, restart/resume, state inspection, and `SqliteStore` long-term preferences | Done |
 | `practical_06` | `practical_06.ipynb` | Human-in-the-loop approvals with `interrupt()`/`Command(resume=...)`, email drafting, simulated financial transfers, rejection/modification workflows, and human feedback memory | Done |
-| `practical_07` | `practical_07.ipynb` | Visualizing the graph architecture | Planned |
+| `practical_07` | `practical_07.ipynb` | Multi-agent research & content generation system with Supervisor delegation, compiled Researcher/Analyst/Writer/Reviewer subgraphs, parallel `Send` fan-out, output aggregation, review/feedback loop, and per-agent execution tracing | Done |
+| `practical_08` | `practical_08.ipynb` | Streaming LLM tokens, intermediate graph updates, async execution, `RetryPolicy` with simulated API failures, Groq ↔ OpenRouter fallback, rate-limit handling, execution timeouts, failure logging, and sync vs. async benchmarking | Done |
 
 ## Concept map
 
