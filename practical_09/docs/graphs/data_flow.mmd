@@ -1,0 +1,91 @@
+flowchart TD
+    classDef io fill:#ecfdf5,stroke:#10b981,color:#065f46
+    classDef store fill:#eef7ff,stroke:#3b82f6,color:#1e3a8a
+    classDef agent fill:#f5f3ff,stroke:#8b5cf6,color:#4c1d95
+    classDef llm fill:#fff7ed,stroke:#f97316,color:#7c2d12
+    classDef decision fill:#fef9c3,stroke:#eab308,color:#713f12
+
+    REQ["HTTP request<br/>message · conversation_id · document_ids · image_ids"]:::io
+    RESP["HTTP response / SSE stream<br/>answer + metadata"]:::io
+
+    subgraph OCR["Image OCR Q&A graph (image_ids present)"]
+        OCRUP["POST /images/ocr<br/>winocr eagerly on attach"]:::agent
+        OCRSTORE[("TTL OCR cache<br/>text + filenames")]:::store
+        OCRAGENT["ocr_context_agent<br/>join OCR text / map-reduce"]:::agent
+        OCRMEM["memory_retrieval_agent<br/>embed query → FAISS search"]:::agent
+        OCRPROMPT["build_ocr_prompt<br/>system + memory + OCR + history"]:::agent
+    end
+
+    subgraph CP["Context preparation graph"]
+        ROUTER{"supervisor_router<br/>decide use_rag / retrieve_memories"}:::decision
+        RULES["Routing rules<br/>1. no documents → use_rag=false<br/>2. document_ids selected → use_rag=true<br/>3. otherwise → LLM router"]:::decision
+        MEM["memory_retrieval_agent<br/>embed query → FAISS search"]:::agent
+        RAG["rag_retrieval_agent<br/>embed query → FAISS search"]:::agent
+        PROMPT["build_prompt<br/>system + memory + docs + history"]:::agent
+    end
+
+    subgraph GEN["Response generation"]
+        LLM["response_generator<br/>4-provider fallback"]:::llm
+        NOTE["if use_rag and not grounded<br/>append 'not from uploaded documents'"]:::decision
+    end
+
+    subgraph MW["Memory write graph (post-response)"]
+        EXTRACT["extract_candidates<br/>LLM + existing memory snapshot"]:::llm
+        HAS{"candidates?"}:::decision
+        PERSIST["persist_memories<br/>dedup + conflict resolution"]:::agent
+    end
+
+    subgraph STORES["Data stores"]
+        HIST[("SQLite messages<br/>recent history")]:::store
+        USERMSG[("SQLite messages<br/>user turn")]:::store
+        DOCS[("SQLite documents")]:::store
+        MEMIDX[("FAISS memory.index")]:::store
+        RAGIDX[("FAISS rag.index")]:::store
+        MEMDB[("SQLite memories<br/>status=active")]:::store
+        CHUNKS[("SQLite document_chunks")]:::store
+        MEMHIST[("SQLite memory_history")]:::store
+    end
+
+    REQ --> HIST
+    REQ --> USERMSG
+    REQ --> ROUTER
+    REQ -->|image_ids| OCRAGENT
+    OCRUP --> OCRSTORE
+    OCRSTORE --> OCRAGENT
+    OCRAGENT -->|ocr_context + ocr_images| OCRPROMPT
+    OCRMEM -->|retrieved_memories| OCRPROMPT
+    MEMIDX --> OCRMEM
+    MEMDB --> OCRMEM
+    OCRPROMPT -->|prompt_messages| LLM
+    RULES -.-> ROUTER
+    HIST --> ROUTER
+    DOCS --> ROUTER
+    ROUTER -->|use_rag=true| RAG
+    ROUTER -->|retrieve_memories=true| MEM
+    ROUTER -->|no retrieval needed| PROMPT
+
+    MEM --> MEMIDX
+    MEM --> MEMDB
+    MEM -->|retrieved_memories| PROMPT
+
+    RAG --> RAGIDX
+    RAG --> CHUNKS
+    RAG -->|retrieved_chunks above RAG_MIN_SCORE| PROMPT
+
+    PROMPT -->|prompt_messages + rag_grounded| LLM
+    LLM --> NOTE
+    NOTE --> RESP
+
+    USERMSG --> EXTRACT
+    LLM -.->|assistant response| EXTRACT
+    EXTRACT --> HAS
+    HAS -->|yes| PERSIST
+    HAS -->|no| RESP
+    PERSIST --> MEMDB
+    PERSIST --> MEMHIST
+    PERSIST --> MEMIDX
+    PERSIST -->|saved and updated memories| RESP
+
+    STREAM["Streaming variant<br/>context_prep_graph → SSE tokens via llm_service.astream_tokens → memory_write_graph"]:::io
+    PROMPT -.-> STREAM
+    STREAM -.-> RESP

@@ -1,0 +1,26 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	supervisor_router(supervisor_router)
+	memory_retrieval_agent(memory_retrieval_agent)
+	rag_retrieval_agent(rag_retrieval_agent)
+	build_prompt(build_prompt)
+	response_generator(response_generator)
+	memory_write_agent(memory_write_agent)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> supervisor_router;
+	build_prompt --> response_generator;
+	memory_retrieval_agent --> build_prompt;
+	rag_retrieval_agent --> build_prompt;
+	response_generator --> memory_write_agent;
+	supervisor_router -.-> build_prompt;
+	supervisor_router -.-> memory_retrieval_agent;
+	supervisor_router -.-> rag_retrieval_agent;
+	memory_write_agent --> __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
