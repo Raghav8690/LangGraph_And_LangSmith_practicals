@@ -11,3 +11,7 @@ __pycache__/
 *.db
 practical_05/*.sqlite*
 practical_05/*.db
+practical_09/data/
+practical_09/frontend/node_modules/
+practical_09/frontend/dist/
+.pytest_cache/
